@@ -35,7 +35,7 @@
 
   button {
     appearance: none; border: 0; border-radius: 16px; min-width: 0; min-height: 48px; padding: 6px 8px;
-    background: var(--card); color: var(--text); font: 600 13px/1.25 inherit; font-family: inherit;
+    background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.25;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     white-space: nowrap; touch-action: manipulation; transition: background .18s;
   }
@@ -73,7 +73,7 @@
   #typing label { color: var(--dim); font-size: 14px; }
   #typing input {
     width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--press); border-radius: 14px;
-    background: var(--bg); color: var(--text); font: 17px inherit; font-family: inherit;
+    background: var(--bg); color: var(--text); font: inherit; font-size: 17px;      /* 16px 보다 작으면 iOS 가 이 칸을 누를 때 화면을 확대한다 */
     -webkit-user-select: text; user-select: text;
   }
   #typing input::placeholder { color: #8d8478; }

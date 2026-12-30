@@ -277,6 +277,8 @@ await Promise.all([
     await b.tap('#keyboard');
     await sleep(100);
     await b.page('Input.insertText', { text: '흑백요리사' });
+    check('글자 칸이 16px 이상이라 아이폰이 화면을 확대하지 않는다', await b.run(`parseFloat(getComputedStyle(document.querySelector('#text')).fontSize) >= 16`));
+    check('단추 글자가 정한 크기와 굵기로 나온다', await b.run(`[...document.querySelectorAll('.more button')].every(e => { const s = getComputedStyle(e); return s.fontSize === '13px' && s.fontWeight === '600'; })`));
     check('글자 입력 화면도 다 들어온다', (await b.misfits()).length === 0, await b.misfits());
     await b.shot('2-typing');
     check('글자 넣고 Enter', (await did(() => b.tap('#typing .hot'), 2)).join('|') === 'type 흑백요리사|key enter', t.lines);
