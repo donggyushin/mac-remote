@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>com.donggyu.mac-remote</string>
+	<key>CFBundleName</key><string>맥 리모컨</string>
+	<key>CFBundleDisplayName</key><string>맥 리모컨</string>
+	<key>CFBundleExecutable</key><string>MacRemote</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleDevelopmentRegion</key><string>ko</string>
+	<key>CFBundleShortVersionString</key><string>1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSLocalNetworkUsageDescription</key><string>같은 Wi-Fi에 있는 아이폰이 이 맥에 접속해 리모컨으로 쓸 수 있게 합니다.</string>
+</dict>
+</plist>

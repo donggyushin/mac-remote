@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>맥 리모컨</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="맥 리모컨">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#100f0e">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest?k={{KEY}}">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #100f0e; --card: #1e1b18; --press: #3a342d; --line: #2f2a25;
+    --text: #f5efe7; --dim: #aca294; --hot: #ffb04a; --ink: #211402;
+    --gap: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
+  body {
+    height: 100dvh; overflow: hidden; display: flex; flex-direction: column; gap: var(--gap);
+    padding: max(env(safe-area-inset-top), 12px) max(env(safe-area-inset-right), 14px)
+             max(env(safe-area-inset-bottom), 14px) max(env(safe-area-inset-left), 14px);
+    background: var(--bg); color: var(--text);
+    font: 15px/1.4 -apple-system, system-ui, "Apple SD Gothic Neo", sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  svg .solid { fill: currentColor; }
+
+  button {
+    appearance: none; border: 0; border-radius: 16px; min-width: 0; min-height: 48px; padding: 6px 8px;
+    background: var(--card); color: var(--text); font: 600 13px/1.25 inherit; font-family: inherit;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap; touch-action: manipulation; transition: background .18s;
+  }
+  button:active, button.held { background: var(--press); transition: none; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  button.hot { background: var(--hot); color: var(--ink); }
+  button.hot:active { background: #ffd195; }
+
+  header { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 4px; }
+  header i { width: 9px; height: 9px; border-radius: 50%; background: #6b6258; flex: none; }
+  .on header i { background: #7fd68a; }
+  header div { min-width: 0; flex: 1; }
+  header div * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header strong { font-size: 16px; }
+  header span { color: var(--dim); font-size: 13px; }
+  #screen { flex-direction: row; min-height: 44px; padding-inline: 14px; border-radius: 22px; }
+  #screen svg { width: 20px; height: 20px; }
+
+  #notice { padding: 10px 14px; border-radius: 14px; background: #3a2712; color: #ffd9a6; font-size: 14px; }
+
+  #pad, #typing { flex: 1 1 0; min-height: 0; border-radius: 24px; border: 1px solid var(--line); }
+  #pad {
+    position: relative; overflow: hidden; touch-action: none; display: grid; place-items: center;
+    background: radial-gradient(110% 90% at 50% 0, #25211d, #181613);
+  }
+  #hint { padding: 16px; text-align: center; color: var(--dim); line-height: 1.8; pointer-events: none; transition: opacity .6s; }
+  .used #hint { opacity: 0; }
+  .tap {
+    position: absolute; width: 64px; height: 64px; margin: -32px; border-radius: 50%; pointer-events: none;
+    background: var(--hot); animation: tap .4s ease-out forwards;
+  }
+  @keyframes tap { from { opacity: .45; transform: scale(.3); } to { opacity: 0; transform: scale(1.2); } }
+
+  #typing { padding: 14px; display: flex; flex-direction: column; gap: var(--gap); overflow: auto; background: #181613; }
+  #typing label { color: var(--dim); font-size: 14px; }
+  #typing input {
+    width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--press); border-radius: 14px;
+    background: var(--bg); color: var(--text); font: 17px inherit; font-family: inherit;
+    -webkit-user-select: text; user-select: text;
+  }
+  #typing input::placeholder { color: #8d8478; }
+  #typing button { min-height: 46px; }
+
+  .row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); }
+  #links { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; flex: none; }
+  #links::-webkit-scrollbar { display: none; }
+  #links button { flex: none; min-height: 44px; padding-inline: 16px; border-radius: 22px; font-size: 14px; touch-action: pan-x; }
+  .play { grid-template-columns: 1fr 1.5fr 1fr; }
+  .play button { min-height: 76px; border-radius: 22px; }
+  .play .hot svg { width: 34px; height: 34px; }
+  .volume { grid-template-columns: 1fr 1.5fr 1fr; gap: 0; background: var(--card); border-radius: 18px; overflow: hidden; }
+  .volume button { min-height: 56px; border-radius: 0; background: none; font-size: 15px; }
+  .volume button:active, .volume button.held { background: var(--press); }
+  #level { position: relative; flex-direction: row; gap: 8px; font-variant-numeric: tabular-nums; }
+  #level::after {
+    content: ""; position: absolute; left: 0; bottom: 8px; height: 3px; border-radius: 2px;
+    width: calc(var(--level, 0) * 1%); background: var(--hot); transition: width .12s;
+  }
+  .more button { min-height: 58px; }
+  #screen, .play, .volume, .more, #links, #pad, #typing { transition: opacity .2s; }
+  body:not(.on) :is(#screen, .play, .volume, .more, #links, #pad, #typing) { opacity: .4; pointer-events: none; }
+
+  @media (max-height: 640px) and (orientation: portrait) {
+    :root { --gap: 8px; }
+    .play button { min-height: 62px; }
+    .volume button, .more button { min-height: 50px; }
+  }
+  /* 가로로 들면 왼쪽은 트랙패드, 오른쪽은 단추 */
+  @media (orientation: landscape) and (max-height: 520px) {
+    :root { --gap: 8px; }
+    body { display: grid; grid-template: auto auto repeat(4, minmax(0, 1fr)) / minmax(0, 1fr) minmax(300px, 44%); column-gap: 14px; }
+    header, #notice { grid-column: 1 / -1; }
+    #pad, #typing { grid-area: 3 / 1 / -1 / 2; }
+    #links { grid-area: 3 / 2; margin: 0; padding: 0; align-items: center; }
+    .play { grid-area: 4 / 2; } .volume { grid-area: 5 / 2; } .more { grid-area: 6 / 2; }
+    .play button, .volume button, .more button { min-height: 0; padding-inline: 2px; }
+    .more svg, .play button:not(.hot) svg { width: 20px; height: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .tap { animation-timing-function: steps(1); } }
+</style>
+</head>
+<body>
+<header>
+  <i></i>
+  <div><strong id="mac">맥 리모컨</strong><span id="app">연결하는 중…</span></div>
+  <button id="screen" hidden data-send='{"t":"screen"}' aria-label="포인터를 다른 화면으로 옮기기">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M9 21h6M8.5 10.5h7M13 8l2.5 2.5L13 13"/></svg>다른 화면
+  </button>
+</header>
+<p id="notice" role="status" hidden></p>
+
+<section id="pad" aria-label="트랙패드">
+  <p id="hint">밀면 포인터가 움직입니다<br>톡 누르면 클릭<br>두 손가락으로 밀면 스크롤</p>
+</section>
+
+<form id="typing" autocomplete="off" hidden>
+  <label for="text">맥에서 글자를 넣을 칸을 먼저 누른 뒤 보내세요.</label>
+  <input id="text" type="text" maxlength="500" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="맥에 넣을 글자">
+  <div class="row">
+    <button type="button" id="close">닫기</button>
+    <button type="button" id="only">글자만 넣기</button>
+    <button type="submit" class="hot">넣고 Enter</button>
+  </div>
+  <div class="row">
+    <button type="button" data-send='{"t":"key","k":"left"}' data-hold aria-label="왼쪽 화살표"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+    <button type="button" data-send='{"t":"key","k":"up"}' data-hold aria-label="위쪽 화살표"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+    <button type="button" data-send='{"t":"key","k":"down"}' data-hold aria-label="아래쪽 화살표"><svg viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
+    <button type="button" data-send='{"t":"key","k":"right"}' data-hold aria-label="오른쪽 화살표"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    <button type="button" data-send='{"t":"key","k":"delete"}' data-hold aria-label="한 글자 지우기"><svg viewBox="0 0 24 24"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7zm2.5 4.5 5 5m0-5-5 5"/></svg></button>
+    <button type="button" data-send='{"t":"key","k":"enter"}' aria-label="Enter"><svg viewBox="0 0 24 24"><path d="M20 5v6a3 3 0 0 1-3 3H5m5-5-5 5 5 5"/></svg></button>
+  </div>
+</form>
+
+<nav id="links" aria-label="바로가기" hidden></nav>
+
+<div class="row play">
+  <button data-send='{"t":"key","k":"left"}' data-hold><svg viewBox="0 0 24 24"><path class="solid" d="M11 6.5v11L3.5 12zM20.5 6.5v11L13 12z"/></svg>뒤로</button>
+  <button class="hot" data-send='{"t":"play"}' aria-label="재생 또는 멈춤"><svg viewBox="0 0 24 24"><path class="solid" d="M4 5.5v13L13 12z"/><path stroke-width="3" d="M16.5 6v12M21 6v12"/></svg></button>
+  <button data-send='{"t":"key","k":"right"}' data-hold><svg viewBox="0 0 24 24"><path class="solid" d="M3.5 6.5v11L11 12zM13 6.5v11l7.5-5.5z"/></svg>앞으로</button>
+</div>
+
+<div class="row volume">
+  <button data-send='{"t":"volume","d":-1}' data-hold aria-label="소리 작게"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="level" data-send='{"t":"mute"}' aria-label="음소거">
+    <svg viewBox="0 0 24 24"><path class="solid" d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path id="waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path id="cross" hidden d="m16 9.5 5 5m0-5-5 5"/></svg>
+    <span id="percent">음량</span>
+  </button>
+  <button data-send='{"t":"volume","d":1}' data-hold aria-label="소리 크게"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+</div>
+
+<div class="row more">
+  <button data-send='{"t":"key","k":"back"}'><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>이전 페이지</button>
+  <button data-send='{"t":"key","k":"full"}'><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>전체 화면</button>
+  <button data-send='{"t":"key","k":"esc"}'><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>나가기</button>
+  <button id="keyboard"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8"/></svg>글자 입력</button>
+</div>
+
+<script>
+'use strict';
+const KEY = '{{KEY}}';
+const $ = id => document.getElementById(id);
+const now = () => performance.now();
+
+// ── 맥과 연결 ─────────────────────────────────────────────
+let socket = null, mac = null, heard = 0, misses = 0, retry = 0, denied = false;
+
+function connect() {
+  clearTimeout(retry);
+  if (socket || document.hidden) return;
+  const mine = socket = new WebSocket(`ws://${location.host}/ws?k=${KEY}`);
+  heard = now();
+  mine.onclose = lost;
+  mine.onmessage = ({ data }) => {
+    heard = now();
+    const message = JSON.parse(data);
+    if (message.t !== 'state') return;
+    mac = message;
+    misses = 0;
+    denied = false;
+    paint();
+  };
+}
+
+// 끊긴 연결은 닫히기를 기다리지 않고 버린다. 아이폰이 잠들었다 깨면 닫혔다는 소식이 한참 늦게 온다
+function leave() {
+  const old = socket;
+  socket = mac = null;
+  if (old) { old.onclose = old.onmessage = null; old.close(); }
+}
+
+async function lost() {
+  leave();
+  misses += 1;
+  paint();
+  retry = setTimeout(connect, Math.min(400 * misses, 2500));
+  if (misses % 3 !== 2) return;
+  const reply = await fetch(`/check?k=${KEY}`, { cache: 'no-store' }).catch(() => null);
+  if (reply && !mac) { denied = reply.status === 403; paint(); }
+}
+
+setInterval(() => {
+  if (!socket) return;
+  if (now() - heard > 5000) lost();
+  else if (socket.readyState === WebSocket.OPEN) socket.send('{"t":"ping"}');
+}, 1500);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTimeout(retry); leave(); } else { misses = 0; connect(); }
+  paint();
+});
+addEventListener('pageshow', connect);
+addEventListener('online', connect);
+
+function send(message) {
+  if (!mac || socket?.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify(message));
+}
+
+// ── 화면에 맥의 상태 그리기 ───────────────────────────────
+function paint() {
+  document.body.classList.toggle('on', !!mac);
+  const notice =
+    denied ? '연결 열쇠가 바뀌었습니다. 맥의 메뉴 막대에서 ‘아이폰 연결하기’를 열고 QR 코드를 다시 비춰 주세요.'
+    : !mac && misses > 1 ? '맥에 연결하지 못했습니다. 맥에 ‘맥 리모컨’이 켜져 있는지, 아이폰과 맥이 같은 Wi-Fi인지 확인해 주세요.'
+    : mac && !mac.allowed ? '지금은 음량과 바로가기만 됩니다. 맥의 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 ‘맥 리모컨’을 켜 주세요.'
+    : '';
+  if ($('notice').textContent !== notice) $('notice').textContent = notice;
+  $('notice').hidden = !notice;
+  $('app').textContent = mac ? mac.app : denied ? '열쇠가 맞지 않음' : '연결하는 중…';
+  if (!mac) return;
+
+  $('mac').textContent = mac.mac;
+  $('screen').hidden = mac.screens < 2;
+  // HDMI 로 연결한 TV 처럼 맥이 음량을 모르는 출력에서는 영상 자체의 음량을 바꾼다
+  $('percent').textContent = mac.volume === undefined ? '영상 음량' : mac.muted ? '음소거' : mac.volume;
+  $('level').style.setProperty('--level', mac.muted ? 0 : mac.volume ?? 0);
+  $('waves').toggleAttribute('hidden', mac.muted);
+  $('cross').toggleAttribute('hidden', !mac.muted);
+
+  const names = JSON.stringify(mac.links);
+  if ($('links').dataset.names !== names) {
+    $('links').dataset.names = names;
+    $('links').hidden = !mac.links.length;
+    $('links').replaceChildren(...mac.links.map((name, i) => {
+      const button = document.createElement('button');
+      button.textContent = name;
+      button.onclick = () => send({ t: 'open', i });
+      return button;
+    }));
+  }
+}
+
+// ── 단추 ──────────────────────────────────────────────────
+document.addEventListener('touchstart', () => {}, { passive: true });   // 있어야 Safari 에서 :active 가 보인다
+document.addEventListener('contextmenu', event => { if (event.target.id !== 'text') event.preventDefault(); });
+
+for (const button of document.querySelectorAll('[data-send]')) {
+  const fire = () => send(JSON.parse(button.dataset.send));
+  if (!('hold' in button.dataset)) { button.onclick = fire; continue; }
+  // 누르고 있으면 되풀이한다
+  let timer = 0;
+  const stop = () => { clearTimeout(timer); button.classList.remove('held'); };
+  const again = () => { if (document.hidden) return stop(); fire(); timer = setTimeout(again, 150); };
+  button.onpointerdown = event => {
+    if (event.button) return;
+    stop();
+    fire();
+    button.classList.add('held');
+    timer = setTimeout(again, 420);
+  };
+  button.onpointerup = button.onpointercancel = button.onpointerleave = stop;
+  button.onclick = event => { if (event.detail === 0) fire(); };        // 손가락 없이 누른 경우(키보드 등)
+}
+
+// ── 트랙패드 ──────────────────────────────────────────────
+const SHAKE = 6;                        // 이만큼은 톡 누를 때의 떨림으로 본다
+const pile = { move: [0, 0], scroll: [0, 0] };
+let frame = 0, gesture = null;
+
+function add(kind, x, y) {
+  pile[kind][0] += x;
+  pile[kind][1] += y;
+  frame ||= requestAnimationFrame(flush);
+}
+
+// 화면을 한 번 그릴 때마다 모은 만큼 보낸다. Wi-Fi 가 밀려 있으면 더 모은다
+function flush() {
+  frame = 0;
+  if (socket?.bufferedAmount > 2000) { frame = requestAnimationFrame(flush); return; }
+  for (const t of ['move', 'scroll']) {
+    const [x, y] = pile[t].map(n => Math.round(n * 10) / 10);
+    if (x || y) send({ t, x, y });
+    pile[t] = [0, 0];
+  }
+}
+
+function middle(touches) {
+  let x = 0, y = 0;
+  for (const touch of touches) { x += touch.clientX; y += touch.clientY; }
+  return { x: x / touches.length, y: y / touches.length };
+}
+
+const pad = $('pad');
+pad.addEventListener('touchstart', event => {
+  event.preventDefault();
+  gesture ??= { began: event.timeStamp, fingers: 0, far: 0 };
+  gesture.fingers = Math.max(gesture.fingers, event.targetTouches.length);
+  gesture.at = middle(event.targetTouches);
+  gesture.time = event.timeStamp;
+}, { passive: false });
+
+pad.addEventListener('touchmove', event => {
+  event.preventDefault();
+  if (!gesture) return;
+  const at = middle(event.targetTouches), dx = at.x - gesture.at.x, dy = at.y - gesture.at.y;
+  const distance = Math.hypot(dx, dy), speed = distance / Math.max(event.timeStamp - gesture.time, 4);
+  gesture.at = at;
+  gesture.time = event.timeStamp;
+  gesture.far += distance;
+  if (gesture.far < SHAKE) return;
+  document.body.classList.add('used');
+  if (event.targetTouches.length > 1) add('scroll', dx * 2.5, dy * 2.5);
+  else if (gesture.fingers === 1) {     // 스크롤 뒤에 남은 손가락으로는 움직이지 않는다
+    const gain = Math.min(1.2 + speed * 2, 5);                          // 빨리 밀수록 멀리 간다
+    add('move', dx * gain, dy * gain);
+  }
+}, { passive: false });
+
+function lift(event) {
+  event.preventDefault();
+  if (!gesture) return;
+  if (event.targetTouches.length) { gesture.at = middle(event.targetTouches); return; }
+  const { began, fingers, far, at } = gesture;
+  gesture = null;
+  if (event.type !== 'touchend' || fingers > 1 || far >= SHAKE || event.timeStamp - began > 300) return;
+  send({ t: 'click' });
+  const box = pad.getBoundingClientRect(), mark = document.createElement('span');
+  mark.className = 'tap';
+  mark.style.left = `${at.x - box.left}px`;
+  mark.style.top = `${at.y - box.top}px`;
+  mark.onanimationend = () => mark.remove();
+  pad.append(mark);
+}
+pad.addEventListener('touchend', lift, { passive: false });
+pad.addEventListener('touchcancel', lift, { passive: false });
+
+// ── 글자 입력 ─────────────────────────────────────────────
+function typing(open) {
+  $('typing').hidden = !open;
+  pad.hidden = open;
+  if (open) $('text').focus(); else $('text').blur();
+}
+function submit(enter) {
+  const s = $('text').value;
+  if (!s && !enter) return;
+  send({ t: 'type', s, enter });
+  setTimeout(() => { $('text').value = ''; });      // 한글을 조합하던 중이면 바로 지웠을 때 마지막 글자가 남는다
+}
+$('keyboard').onclick = () => typing($('typing').hidden);
+$('close').onclick = () => typing(false);
+$('only').onclick = () => submit(false);
+$('typing').onsubmit = event => { event.preventDefault(); submit(true); };
+
+connect();
+</script>
+</body>
+</html>
